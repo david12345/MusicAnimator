@@ -70,3 +70,5 @@ Se mudarem os presets, `node tools/make_thumbs.js milkdrop` (ou `avs`) refaz as 
 - `audio/` – origens do som, FFT, deteção de batida (`AudioAnalyzer`) e serviço de captura
 - `render/` – `MusicView` e as cenas; uma animação nova é uma classe `Scene` registada na `MainActivity`
 - `PhotoLibrary` – fotos escolhidas e carregamento em segundo plano
+- `.claude/skills/ui-ux-pro-max` – skill de design usado na página, cópia de
+  [ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) (licença MIT); não faz parte da app

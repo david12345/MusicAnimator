@@ -19,8 +19,8 @@ android {
         applicationId = "com.musicanimator.app"
         minSdk = 29 // AudioPlaybackCapture só existe a partir do Android 10
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3"
+        versionCode = 5
+        versionName = "1.4"
     }
 
     if (keystoreFile.exists()) {

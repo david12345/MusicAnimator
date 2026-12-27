@@ -53,8 +53,5 @@ data class PhotoSettings(
             prefs.option(TRANSITION, PhotoTransition.MEDIUM),
             prefs.getBoolean(BARS, true),
         )
-
-        private inline fun <reified T : Enum<T>> SharedPreferences.option(key: String, default: T): T =
-            enumValues<T>().find { it.name == getString(key, null) } ?: default
     }
 }

@@ -34,8 +34,8 @@
     });
     visualizer.loadExtraImages(lib(window.butterchurnExtraImages).getImages());
 
-    const sequence = createSequence(Object.keys(presets), (name, { first, automatic }) =>
-      visualizer.loadPreset(presets[name], first ? 0 : automatic ? 2.7 : 1));
+    const sequence = createSequence(Object.keys(presets), (name, blend) =>
+      visualizer.loadPreset(presets[name], blend));
     const pace = createPace(30, () => {
       if (scale > 0.45) {
         scale *= 0.75;

@@ -22,17 +22,25 @@ enum class WinampPage(val folder: String, val label: Int) {
 /**
  * Presets do Winamp desenhados num WebView: o MilkDrop pelo Butterchurn (WebGL 2) e o AVS
  * por um motor próprio (assets/avs/avs.js).
- * Começa pelo efeito [chosen], fixo, ou por um ao acaso se for vazio.
+ * Começa pelo efeito [start], ou por um ao acaso se for vazio.
  * Só carrega ficheiros incluídos na app; a app nem sequer tem permissão de Internet.
  */
 @SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
 class WinampView(
     context: Context,
     val page: WinampPage,
-    private val chosen: String,
-    private val onPreset: (name: String, pinned: Boolean) -> Unit,
+    options: WinampSettings,
+    private val start: String,
+    private val onPreset: (String) -> Unit,
     private val onFailure: () -> Unit,
 ) : WebView(context) {
+    /** O JavaScript volta a ler as opções sempre que mudam. */
+    @Volatile
+    var options: WinampSettings = options
+        set(value) {
+            field = value
+            evaluateJavascript("window.configure && configure()", null)
+        }
 
     init {
         setBackgroundColor(Color.BLACK)
@@ -51,7 +59,6 @@ class WinampView(
 
     fun nextPreset() = evaluateJavascript("nextPreset()", null)
 
-    /** Mostra este efeito e deixa-o fixo até [nextPreset]. */
     fun showPreset(name: String) = evaluateJavascript("showPreset(${JSONObject.quote(name)})", null)
 
     fun dispose() {
@@ -69,11 +76,14 @@ class WinampView(
         fun beats(): Int = AudioEngine.frame.beats
 
         @JavascriptInterface
-        fun chosen(): String = chosen
+        fun start(): String = start
 
         @JavascriptInterface
-        fun onPreset(name: String, pinned: Boolean) {
-            post { if (parent != null) onPreset.invoke(name, pinned) }
+        fun settings(): String = options.toJson()
+
+        @JavascriptInterface
+        fun onPreset(name: String) {
+            post { if (parent != null) onPreset.invoke(name) }
         }
 
         @JavascriptInterface

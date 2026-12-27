@@ -7,7 +7,15 @@
     <string name="next_preset">Seguinte</string>
     <string name="open_gallery">Galeria</string>
     <string name="gallery_title">%1$s · %2$d efeitos</string>
-    <string name="preset_pinned">Fixo · %1$s</string>
+    <string name="configure">Configurar</string>
+    <string name="label_mode">Efeito seguinte</string>
+    <string name="mode_random">Aleatório</string>
+    <string name="mode_order">Por ordem</string>
+    <string name="mode_fixed">Não mudar</string>
+    <string name="label_preset_interval">Mudar de efeito</string>
+    <string name="blend_cut">Imediata</string>
+    <string name="blend_soft">Suave</string>
+    <string name="blend_long">Longa</string>
     <string name="version">Versão %1$s</string>
     <string name="about_text">Versão %1$s (%2$d)\n\nAnimações e fotos ao ritmo da música que toca no telemóvel. O som é analisado no momento e nunca é gravado nem enviado.\n\nMilkDrop desenhado pelo Butterchurn (licença MIT). AVS baseado no código da Nullsoft (licença BSD).</string>
     <string name="about_site">Página da app</string>
@@ -38,7 +46,10 @@
     <string name="interval_5">5 s</string>
     <string name="interval_10">10 s</string>
     <string name="interval_20">20 s</string>
+    <string name="interval_30">30 s</string>
     <string name="interval_60">1 min</string>
+    <string name="interval_120">2 min</string>
+    <string name="interval_300">5 min</string>
     <string name="label_transition">Transição</string>
     <string name="transition_fast">Rápida</string>
     <string name="transition_medium">Média</string>

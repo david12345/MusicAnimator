@@ -1,69 +1,85 @@
-// Ordem aleatória de presets, que mudam sozinhos em cima da batida. Um preset escolhido na
-// galeria fica fixo até se pedir o seguinte.
-// "load" recebe o nome e se é a primeira vez; se falhar, passa ao seguinte.
+// Decide que preset se vê e quando muda, segundo as opções da app (WinampSettings.kt):
+//   mode: RANDOM (ao acaso, sem repetir até passarem todos), ORDER (alfabética) ou FIXED
+//   seconds: tempo de cada preset; 0 muda em cima da batida
+//   blend: segundos da mistura entre dois presets
+// "load" recebe o nome e os segundos de mistura; se falhar, passa ao preset seguinte.
 function createSequence(names, load) {
   'use strict';
-  const MIN_SECONDS = 18; // a partir daqui, muda na próxima batida
-  const MAX_SECONDS = 35;
+  const BEAT_MIN_SECONDS = 18; // a partir daqui, muda na próxima batida
+  const BEAT_MAX_SECONDS = 35;
 
-  const order = names.slice();
-  for (let i = order.length - 1; i > 0; i--) {
+  const sorted = names.slice().sort((a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : 1));
+  const shuffled = names.slice();
+  for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
 
-  let position = -1;
+  let settings = JSON.parse(Android.settings());
+  let current = null;
   let shownAt = 0;
   let lastBeats = 0;
-  let pinned = false;
 
-  function show(name, options) {
-    load(name, options);
+  function show(name, blend) {
+    load(name, current === null ? 0 : blend);
+    current = name;
     shownAt = performance.now();
-    Android.onPreset(name, pinned);
+    Android.onPreset(name);
   }
 
-  function next(automatic) {
-    pinned = false;
-    for (let tries = 0; tries < order.length; tries++) {
-      const first = position < 0;
-      position = (position + 1) % order.length;
+  function next(blend) {
+    const order = settings.mode === 'ORDER' ? sorted : shuffled;
+    const from = order.indexOf(current);
+    for (let i = 1; i <= order.length; i++) {
+      const name = order[(from + i) % order.length];
       try {
-        show(order[position], { first, automatic });
+        show(name, blend);
         return;
       } catch (e) {
-        console.warn('Preset ignorado: ' + order[position], e);
+        console.warn('Preset ignorado: ' + name, e);
       }
     }
     throw new Error('Nenhum preset funciona');
   }
 
+  // Quando é a pessoa a mudar, a mistura é curta, para se ver logo o efeito.
+  const quick = () => Math.min(1, settings.blend);
+
   function choose(name) {
-    const first = position < 0;
-    position = order.indexOf(name);
-    if (position < 0) return next(true);
-    pinned = true;
     try {
-      show(name, { first, automatic: false });
+      if (names.includes(name)) {
+        show(name, quick());
+        return;
+      }
     } catch (e) {
       console.warn('Preset ignorado: ' + name, e);
-      next(false);
     }
+    next(quick());
   }
 
-  window.nextPreset = () => next(false);
+  function isDue(now, beat) {
+    if (settings.mode === 'FIXED') return false;
+    const seconds = (now - shownAt) / 1000;
+    if (settings.seconds) return seconds >= settings.seconds;
+    return seconds > BEAT_MAX_SECONDS || (beat && seconds > BEAT_MIN_SECONDS);
+  }
+
+  window.nextPreset = () => next(quick());
   window.showPreset = choose;
+  window.configure = () => {
+    settings = JSON.parse(Android.settings());
+    shownAt = performance.now(); // o tempo novo conta a partir de agora
+  };
 
   return {
-    /** Começa pelo preset que estava fixo da última vez, se houver. */
-    start: () => choose(Android.chosen()),
+    /** Começa pelo preset pedido pela app ou, se não houver, por um ao acaso. */
+    start: () => choose(Android.start()),
     /** Chamar em cada fotograma. Devolve true se houve uma batida nova. */
     tick(now) {
       const beats = Android.beats();
       const beat = beats > lastBeats;
       lastBeats = beats;
-      const seconds = (now - shownAt) / 1000;
-      if (!pinned && (seconds > MAX_SECONDS || (beat && seconds > MIN_SECONDS))) next(true);
+      if (isDue(now, beat)) next(settings.blend);
       return beat;
     },
   };

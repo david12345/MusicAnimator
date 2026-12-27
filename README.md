@@ -25,9 +25,13 @@ alternados ou aleatório), quando troca a foto (na batida ou a cada 5 s a 1 min)
 transição e se aparecem as barras do som. As fotos não abanam com a música.
 
 **MilkDrop** são os efeitos clássicos do Winamp: presets originais da comunidade, desenhados pelo
-[Butterchurn](https://github.com/jberg/butterchurn) (licença MIT). Mudam sozinhos em cima da batida,
-a cada 18 a 35 segundos, ou com «Seguinte». Na «Galeria» escolhe-se um efeito pela miniatura, no
-MilkDrop e no AVS, e ele fica fixo até tocares em «Seguinte».
+[Butterchurn](https://github.com/jberg/butterchurn) (licença MIT).
+
+No MilkDrop e no AVS, «Aleatório» vai mudando de efeito sem repetir até passarem todos; tocar outra vez
+fica no efeito atual. Em «Configurar» escolhe-se a ordem (aleatório, por ordem ou não mudar), o tempo de
+cada efeito (na batida, a cada 18 a 35 segundos, ou de 10 s a 5 min) e, no MilkDrop, a transição. Um
+efeito escolhido na «Galeria» fica no ecrã até voltares a ligar «Aleatório». Cada visualizador guarda as
+suas opções.
 
 **AVS** é o outro visualizador do Winamp (Advanced Visualization Studio), com 35 presets originais.
 O motor em `app/src/main/assets/avs/avs.js` foi escrito para esta app a partir do código que a

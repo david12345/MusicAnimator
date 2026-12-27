@@ -36,12 +36,19 @@ import com.musicanimator.app.audio.SourceKind
 import com.musicanimator.app.render.BarsScene
 import com.musicanimator.app.render.MusicView
 import com.musicanimator.app.render.ParticlesScene
+import com.musicanimator.app.render.PhotoEffect
+import com.musicanimator.app.render.PhotoInterval
 import com.musicanimator.app.render.PhotoSettings
+import com.musicanimator.app.render.PhotoTransition
 import com.musicanimator.app.render.PhotosScene
+import com.musicanimator.app.render.PresetBlend
+import com.musicanimator.app.render.PresetInterval
+import com.musicanimator.app.render.PresetMode
 import com.musicanimator.app.render.RadialScene
 import com.musicanimator.app.render.Scene
 import com.musicanimator.app.render.WaveScene
 import com.musicanimator.app.render.WinampPage
+import com.musicanimator.app.render.WinampSettings
 import com.musicanimator.app.render.WinampView
 import kotlin.math.abs
 
@@ -64,6 +71,7 @@ class MainActivity : Activity() {
     private var currentPreset = ""
     private lateinit var presetRow: View
     private lateinit var presetName: TextView
+    private lateinit var randomButton: Button
     private var sceneIndex = 0
     private var source = SourceKind.OUTPUT
 
@@ -115,6 +123,12 @@ class MainActivity : Activity() {
             winamp?.nextPreset()
             scheduleHide()
         }
+        randomButton = findViewById(R.id.random)
+        randomButton.setOnClickListener {
+            toggleRandom()
+            scheduleHide()
+        }
+        findViewById<View>(R.id.winamp_settings).setOnClickListener { configureWinamp() }
         findViewById<View>(R.id.open_gallery).setOnClickListener { openGallery() }
         findViewById<Button>(R.id.about).apply {
             text = getString(R.string.version, BuildConfig.VERSION_NAME)
@@ -265,15 +279,20 @@ class MainActivity : Activity() {
         winamp = null
         if (page == null) return
         winampFailed = false
-        currentPreset = ""
         presetName.text = ""
-        val chosenKey = KEY_PRESET + page.folder
+        currentPreset = prefs.getString(KEY_PRESET + page.folder, null).orEmpty()
+        // Até à 1.3 só se guardava o efeito quando estava fixo.
+        val settings = WinampSettings.load(
+            prefs, page, if (currentPreset.isEmpty()) PresetMode.RANDOM else PresetMode.FIXED,
+        )
+        val start = if (settings.mode == PresetMode.RANDOM) "" else currentPreset
+        randomButton.isSelected = settings.mode == PresetMode.RANDOM
+        settings.save(prefs, page)
         val root = findViewById<FrameLayout>(R.id.root)
-        val chosen = prefs.getString(chosenKey, null).orEmpty()
-        winamp = WinampView(this, page, chosen, onPreset = { name, pinned ->
-            currentPreset = name
-            presetName.text = if (pinned) getString(R.string.preset_pinned, name) else name
-            prefs.edit().putString(chosenKey, if (pinned) name else null).apply()
+        winamp = WinampView(this, page, settings, start, onPreset = {
+            currentPreset = it
+            presetName.text = it
+            prefs.edit().putString(KEY_PRESET + page.folder, it).apply()
         }, onFailure = {
             winampFailed = true
             winamp?.dispose()
@@ -286,10 +305,47 @@ class MainActivity : Activity() {
         val view = winamp ?: return
         showControls(false)
         view.onPause() // deixa a GPU livre enquanto a galeria a tapa
-        dialog = PresetGallery(this, view.page, currentPreset, view::showPreset).also {
+        dialog = PresetGallery(this, view.page, currentPreset) { name ->
+            // Quem escolhe um efeito quer ficar com ele.
+            applyWinamp(view, view.options.copy(mode = PresetMode.FIXED))
+            view.showPreset(name)
+        }.also {
             it.setOnDismissListener { if (winamp === view && musicView.active) view.onResume() }
             it.show()
         }
+    }
+
+    private fun applyWinamp(view: WinampView, settings: WinampSettings) {
+        view.options = settings
+        settings.save(prefs, view.page)
+        randomButton.isSelected = settings.mode == PresetMode.RANDOM
+    }
+
+    /** Liga o modo aleatório ou, se já estava ligado, fica no efeito atual. */
+    private fun toggleRandom() {
+        val view = winamp ?: return
+        val random = view.options.mode == PresetMode.RANDOM
+        applyWinamp(view, view.options.copy(mode = if (random) PresetMode.FIXED else PresetMode.RANDOM))
+    }
+
+    private fun configureWinamp() {
+        val view = winamp ?: return
+        showControls(false)
+        val now = view.options
+        dialog = OptionsDialog(this)
+            .row(R.string.label_mode, PresetMode.entries, now.mode, { it.label }) {
+                applyWinamp(view, view.options.copy(mode = it))
+            }
+            .row(R.string.label_preset_interval, PresetInterval.entries, now.interval, { it.label }) {
+                applyWinamp(view, view.options.copy(interval = it))
+            }
+            .apply {
+                if (view.page != WinampPage.MILKDROP) return@apply
+                row(R.string.label_transition, PresetBlend.entries, now.blend, { it.label }) {
+                    applyWinamp(view, view.options.copy(blend = it))
+                }
+            }
+            .also { it.show() }
     }
 
     private fun configurePhotos() {
@@ -297,10 +353,26 @@ class MainActivity : Activity() {
         chooseScene(scenes.indexOfFirst { it.scene === photosScene })
         if (library.isEmpty) return
         showControls(false)
-        dialog = PhotoSettingsDialog(this, photosScene.settings) {
-            photosScene.settings = it
-            it.save(prefs)
-        }.also { it.show() }
+        fun apply(settings: PhotoSettings) {
+            photosScene.settings = settings
+            settings.save(prefs)
+        }
+        val now = photosScene.settings
+        dialog = OptionsDialog(this)
+            .row(R.string.label_effect, PhotoEffect.entries, now.effect, { it.label }) {
+                apply(photosScene.settings.copy(effect = it))
+            }
+            .row(R.string.label_interval, PhotoInterval.entries, now.interval, { it.label }) {
+                apply(photosScene.settings.copy(interval = it))
+            }
+            .row(R.string.label_transition, PhotoTransition.entries, now.transition, { it.label }) {
+                apply(photosScene.settings.copy(transition = it))
+            }
+            .row(
+                R.string.label_bars, listOf(true, false), now.bars,
+                { if (it) R.string.bars_on else R.string.bars_off },
+            ) { apply(photosScene.settings.copy(bars = it)) }
+            .also { it.show() }
     }
 
     private fun pickPhotos() {

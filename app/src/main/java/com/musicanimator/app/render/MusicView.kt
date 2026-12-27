@@ -15,7 +15,13 @@ class MusicView @JvmOverloads constructor(context: Context, attrs: AttributeSet?
     private var lastNanos = 0L
     private var lastBeats = 0
 
+    /** Sem cena, a vista fica transparente e deixa de se redesenhar. */
     var scene: Scene? = null
+        set(value) {
+            field = value
+            lastNanos = 0
+            postInvalidateOnAnimation()
+        }
 
     var active = false
         set(value) {
@@ -25,6 +31,7 @@ class MusicView @JvmOverloads constructor(context: Context, attrs: AttributeSet?
         }
 
     override fun onDraw(canvas: Canvas) {
+        if (scene == null) return
         val now = System.nanoTime()
         val dt = if (lastNanos == 0L) 1 / 60f else ((now - lastNanos) / 1e9f).coerceAtMost(0.1f)
         lastNanos = now

@@ -16,8 +16,12 @@ permite a instalação de apps desconhecidas.
 2. Autoriza o áudio. O Android chama-lhe permissão de microfone, mesmo para ler o som do telemóvel.
 3. Toca no ecrã para mostrar os controlos, ou desliza para o lado para mudar de animação.
 
-Animações: Círculo, Barras, Ondas, Partículas e Fotos. As fotos trocam em cima da batida
+Animações: MilkDrop, Círculo, Barras, Ondas, Partículas e Fotos. As fotos trocam em cima da batida
 (entre 3 e 9 segundos cada) e ampliam com os graves.
+
+**MilkDrop** são os efeitos clássicos do Winamp: presets originais da comunidade, desenhados pelo
+[Butterchurn](https://github.com/jberg/butterchurn) (licença MIT). Mudam sozinhos em cima da batida,
+a cada 18 a 35 segundos, ou com «Efeito seguinte».
 
 ## Origens do som
 

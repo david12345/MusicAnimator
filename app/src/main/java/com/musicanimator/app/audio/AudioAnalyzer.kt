@@ -12,6 +12,8 @@ class AudioFrame(
     val bands: FloatArray,
     /** Forma de onda, entre -1 e 1. */
     val wave: FloatArray,
+    /** Janela completa em 8 bits sem sinal (128 = silêncio), o formato do MilkDrop. */
+    val pcm: ByteArray,
     val bass: Float,
     val mid: Float,
     val treble: Float,
@@ -22,7 +24,7 @@ class AudioFrame(
     companion object {
         const val BANDS = 48
         const val WAVE_POINTS = 256
-        val EMPTY = AudioFrame(FloatArray(BANDS), FloatArray(WAVE_POINTS), 0f, 0f, 0f, 0, true)
+        val EMPTY = AudioFrame(FloatArray(BANDS), FloatArray(WAVE_POINTS), ByteArray(AudioAnalyzer.WINDOW) { 128.toByte() }, 0f, 0f, 0f, 0, true)
     }
 }
 
@@ -61,6 +63,7 @@ class AudioAnalyzer(private val sampleRate: Int) {
         return AudioFrame(
             bands = levels.copyOf(),
             wave = FloatArray(n) { samples[it * samples.size / n].coerceIn(-1f, 1f) },
+            pcm = ByteArray(samples.size) { (128 + samples[it] * 127).toInt().coerceIn(1, 255).toByte() },
             bass = average(40f, 160f),
             mid = average(300f, 2500f),
             treble = average(4000f, MAX_HZ),

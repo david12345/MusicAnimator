@@ -2,6 +2,9 @@
 <resources>
     <string name="app_name">Music Animator</string>
 
+    <string name="scene_milkdrop">MilkDrop</string>
+    <string name="next_preset">Efeito seguinte</string>
+    <string name="hint_milkdrop">O MilkDrop não funciona neste telemóvel. Escolhe outra animação.</string>
     <string name="scene_radial">Círculo</string>
     <string name="scene_bars">Barras</string>
     <string name="scene_wave">Ondas</string>

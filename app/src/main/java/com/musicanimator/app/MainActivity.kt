@@ -22,6 +22,7 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -31,6 +32,7 @@ import com.musicanimator.app.audio.OutputMixSource
 import com.musicanimator.app.audio.RecordSource
 import com.musicanimator.app.audio.SourceKind
 import com.musicanimator.app.render.BarsScene
+import com.musicanimator.app.render.MilkdropView
 import com.musicanimator.app.render.MusicView
 import com.musicanimator.app.render.ParticlesScene
 import com.musicanimator.app.render.PhotosScene
@@ -48,7 +50,12 @@ class MainActivity : Activity() {
 
     private lateinit var library: PhotoLibrary
     private lateinit var photosScene: PhotosScene
-    private lateinit var scenes: List<Pair<Int, Scene>>
+    /** A cena nula é o MilkDrop, que tem uma vista própria. */
+    private lateinit var scenes: List<Pair<Int, Scene?>>
+    private var milkdrop: MilkdropView? = null
+    private var milkdropFailed = false
+    private lateinit var presetRow: View
+    private lateinit var presetName: TextView
     private var sceneIndex = 0
     private var source = SourceKind.OUTPUT
 
@@ -73,7 +80,10 @@ class MainActivity : Activity() {
 
         library = PhotoLibrary(applicationContext)
         photosScene = PhotosScene(library)
+        presetRow = findViewById(R.id.preset_row)
+        presetName = findViewById(R.id.preset_name)
         scenes = listOf(
+            R.string.scene_milkdrop to null,
             R.string.scene_radial to RadialScene(),
             R.string.scene_bars to BarsScene(),
             R.string.scene_wave to WaveScene(),
@@ -92,6 +102,10 @@ class MainActivity : Activity() {
                 chooseSource(SourceKind.MICROPHONE)
             },
         )
+        findViewById<View>(R.id.next_preset).setOnClickListener {
+            milkdrop?.nextPreset()
+            scheduleHide()
+        }
         findViewById<View>(R.id.pick_photos).setOnClickListener { pickPhotos() }
 
         // A captura sobrevive à atividade; as outras fontes recomeçam a partir da preferência.
@@ -109,12 +123,14 @@ class MainActivity : Activity() {
     override fun onStart() {
         super.onStart()
         musicView.active = true
+        milkdrop?.onResume()
         startSource()
         handler.post(refreshHint)
     }
 
     override fun onStop() {
         musicView.active = false
+        milkdrop?.onPause()
         handler.removeCallbacks(refreshHint)
         // A captura fica ativa para não voltar a pedir autorização ao mudar de música.
         if (source != SourceKind.PLAYBACK) AudioEngine.stop()
@@ -124,6 +140,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         library.close()
+        milkdrop?.dispose()
         if (isFinishing) CaptureService.stop(this)
         super.onDestroy()
     }
@@ -196,6 +213,7 @@ class MainActivity : Activity() {
             !hasAudioPermission() -> R.string.hint_permission
             scenes[sceneIndex].second === photosScene && library.isEmpty -> R.string.hint_no_photos
             scenes[sceneIndex].second === photosScene && library.isBroken -> R.string.hint_broken_photos
+            scenes[sceneIndex].second == null && milkdropFailed -> R.string.hint_milkdrop
             AudioEngine.status == AudioEngine.Status.FAILED -> R.string.hint_failed
             AudioEngine.status == AudioEngine.Status.STOPPED -> R.string.hint_stopped
             AudioEngine.silentForMs < 4000 -> null
@@ -217,9 +235,30 @@ class MainActivity : Activity() {
 
     private fun showScene(index: Int) {
         sceneIndex = index
-        musicView.scene = scenes[index].second
+        val scene = scenes[index].second
+        musicView.scene = scene
+        showMilkdrop(scene == null)
         sceneButtons.forEachIndexed { i, button -> button.isSelected = i == index }
         updateHint()
+    }
+
+    /** O WebView gasta memória e GPU, por isso só existe enquanto está à vista. */
+    private fun showMilkdrop(show: Boolean) {
+        presetRow.visibility = if (show) View.VISIBLE else View.GONE
+        if (!show) {
+            milkdrop?.dispose()
+            milkdrop = null
+        } else if (milkdrop == null) {
+            milkdropFailed = false
+            presetName.text = ""
+            val root = findViewById<FrameLayout>(R.id.root)
+            milkdrop = MilkdropView(this, onPreset = { presetName.text = it }, onFailure = {
+                milkdropFailed = true
+                milkdrop?.dispose()
+                milkdrop = null
+                updateHint()
+            }).also { root.addView(it, 0) }
+        }
     }
 
     private fun pickPhotos() {
@@ -351,7 +390,7 @@ class MainActivity : Activity() {
     }
 
     private companion object {
-        const val KEY_SCENE = "scene"
+        const val KEY_SCENE = "scene_index_v2" // v2: o MilkDrop passou a ser a primeira
         const val KEY_SOURCE = "source"
         const val MAX_PHOTOS = 100
         const val REQUEST_AUDIO = 1

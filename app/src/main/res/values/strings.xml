@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Music Animator</string>
+
+    <string name="scene_radial">Círculo</string>
+    <string name="scene_bars">Barras</string>
+    <string name="scene_wave">Ondas</string>
+    <string name="scene_particles">Partículas</string>
+    <string name="scene_photos">Fotos</string>
+
+    <string name="label_scene">Animação</string>
+    <string name="label_source">Origem do som</string>
+    <string name="source_output">Som do telemóvel</string>
+    <string name="source_playback">Captura de apps</string>
+    <string name="source_microphone">Microfone</string>
+    <string name="pick_photos">Escolher fotos</string>
+
+    <string name="hint_permission">A app precisa da permissão de áudio para seguir a música. Toca numa origem do som para a autorizar.</string>
+    <string name="permission_settings">Ativa a permissão Microfone para a animação seguir a música</string>
+    <string name="hint_no_photos">Toca em «Escolher fotos» para criar a sequência</string>
+    <string name="hint_broken_photos">As fotos escolhidas já não estão disponíveis. Escolhe outras.</string>
+    <string name="hint_failed">Esta origem do som não funciona neste telemóvel. Experimenta outra.</string>
+    <string name="hint_stopped">Sem som ligado. Escolhe uma origem do som.</string>
+    <string name="hint_quiet">O microfone não ouve nada. Aumenta o volume.</string>
+    <string name="hint_play">Põe música a tocar no Spotify, YouTube ou outra app</string>
+    <string name="hint_blocked">Há música a tocar, mas o som não chega aqui. Experimenta outra origem do som.</string>
+    <string name="not_supported">Este telemóvel não suporta esta função</string>
+
+    <string name="capture_channel">Captura de áudio</string>
+    <string name="capture_notification">A seguir o som das outras apps</string>
+</resources>

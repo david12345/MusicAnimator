@@ -1,0 +1,40 @@
+# Music Animator
+
+App Android que segue o som do que está a tocar no telemóvel (Spotify, YouTube, etc.) e mostra
+uma animação ou uma sequência de fotos da galeria ao ritmo da música.
+
+Requer Android 10 ou superior.
+
+## Utilização
+
+1. Põe música a tocar noutra app e abre o Music Animator.
+2. Autoriza o áudio. O Android chama-lhe permissão de microfone, mesmo para ler o som do telemóvel.
+3. Toca no ecrã para mostrar os controlos, ou desliza para o lado para mudar de animação.
+
+Animações: Círculo, Barras, Ondas, Partículas e Fotos. As fotos trocam em cima da batida
+(entre 3 e 9 segundos cada) e ampliam com os graves.
+
+## Origens do som
+
+| Origem | Como funciona | Limitações |
+| --- | --- | --- |
+| Som do telemóvel | `Visualizer` na mistura de saída | Alguns telemóveis não o permitem ou devolvem silêncio |
+| Captura de apps | `AudioPlaybackCapture`, com a autorização de captura de ecrã | Cada app pode bloquear a captura; nesse caso chega silêncio |
+| Microfone | Ouve o som da coluna | Não funciona com auscultadores e apanha ruído ambiente |
+
+O som é analisado em memória. A app não grava nada e não tem permissão de Internet.
+
+## Compilar
+
+Precisa de JDK 17+ e do Android SDK 36.
+
+```sh
+./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
+./gradlew testDebugUnitTest lintDebug
+```
+
+## Código
+
+- `audio/` – origens do som, FFT, deteção de batida (`AudioAnalyzer`) e serviço de captura
+- `render/` – `MusicView` e as cenas; uma animação nova é uma classe `Scene` registada na `MainActivity`
+- `PhotoLibrary` – fotos escolhidas e carregamento em segundo plano

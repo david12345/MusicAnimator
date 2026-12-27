@@ -1,0 +1,362 @@
+package com.musicanimator.app
+
+import android.Manifest
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.AudioManager
+import android.media.projection.MediaProjectionConfig
+import android.media.projection.MediaProjectionManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
+import android.provider.Settings
+import android.view.GestureDetector
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import com.musicanimator.app.audio.AudioEngine
+import com.musicanimator.app.audio.CaptureService
+import com.musicanimator.app.audio.OutputMixSource
+import com.musicanimator.app.audio.RecordSource
+import com.musicanimator.app.audio.SourceKind
+import com.musicanimator.app.render.BarsScene
+import com.musicanimator.app.render.MusicView
+import com.musicanimator.app.render.ParticlesScene
+import com.musicanimator.app.render.PhotosScene
+import com.musicanimator.app.render.RadialScene
+import com.musicanimator.app.render.Scene
+import com.musicanimator.app.render.WaveScene
+import kotlin.math.abs
+
+class MainActivity : Activity() {
+    private lateinit var musicView: MusicView
+    private lateinit var controls: View
+    private lateinit var hint: TextView
+    private lateinit var sceneButtons: List<Button>
+    private lateinit var sourceButtons: Map<SourceKind, Button>
+
+    private lateinit var library: PhotoLibrary
+    private lateinit var photosScene: PhotosScene
+    private lateinit var scenes: List<Pair<Int, Scene>>
+    private var sceneIndex = 0
+    private var source = SourceKind.OUTPUT
+
+    private val prefs by lazy { getPreferences(MODE_PRIVATE) }
+    private val handler = Handler(Looper.getMainLooper())
+    private val hideControls = Runnable { showControls(false) }
+    private val refreshHint = object : Runnable {
+        override fun run() {
+            updateHint()
+            handler.postDelayed(this, 500)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+        musicView = findViewById(R.id.music_view)
+        controls = findViewById(R.id.controls)
+        hint = findViewById(R.id.hint)
+
+        library = PhotoLibrary(applicationContext)
+        photosScene = PhotosScene(library)
+        scenes = listOf(
+            R.string.scene_radial to RadialScene(),
+            R.string.scene_bars to BarsScene(),
+            R.string.scene_wave to WaveScene(),
+            R.string.scene_particles to ParticlesScene(),
+            R.string.scene_photos to photosScene,
+        )
+
+        val sceneRow = findViewById<LinearLayout>(R.id.scene_row)
+        sceneButtons = scenes.mapIndexed { i, (label, _) -> addChip(sceneRow, label) { chooseScene(i) } }
+
+        val sourceRow = findViewById<LinearLayout>(R.id.source_row)
+        sourceButtons = mapOf(
+            SourceKind.OUTPUT to addChip(sourceRow, R.string.source_output) { chooseSource(SourceKind.OUTPUT) },
+            SourceKind.PLAYBACK to addChip(sourceRow, R.string.source_playback) { chooseSource(SourceKind.PLAYBACK) },
+            SourceKind.MICROPHONE to addChip(sourceRow, R.string.source_microphone) {
+                chooseSource(SourceKind.MICROPHONE)
+            },
+        )
+        findViewById<View>(R.id.pick_photos).setOnClickListener { pickPhotos() }
+
+        // A captura sobrevive à atividade; as outras fontes recomeçam a partir da preferência.
+        source = if (AudioEngine.kind == SourceKind.PLAYBACK) SourceKind.PLAYBACK
+        else SourceKind.entries.find { it.name == prefs.getString(KEY_SOURCE, null) } ?: SourceKind.OUTPUT
+        markSource()
+        showScene(prefs.getInt(KEY_SCENE, 0).coerceIn(scenes.indices))
+
+        setUpGestures()
+        setUpInsets()
+        showControls(true)
+        if (savedInstanceState == null && !hasAudioPermission()) requestAudioPermission()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        musicView.active = true
+        startSource()
+        handler.post(refreshHint)
+    }
+
+    override fun onStop() {
+        musicView.active = false
+        handler.removeCallbacks(refreshHint)
+        // A captura fica ativa para não voltar a pedir autorização ao mudar de música.
+        if (source != SourceKind.PLAYBACK) AudioEngine.stop()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        library.close()
+        if (isFinishing) CaptureService.stop(this)
+        super.onDestroy()
+    }
+
+    // --- Som ---
+
+    private fun hasAudioPermission() =
+        checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    private fun requestAudioPermission() =
+        requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_AUDIO)
+
+    private fun chooseSource(kind: SourceKind) {
+        if (!hasAudioPermission()) {
+            requestAudioPermission()
+            return
+        }
+        if (kind == SourceKind.PLAYBACK) {
+            requestCapture()
+            return
+        }
+        if (source == SourceKind.PLAYBACK) {
+            AudioEngine.stop()
+            CaptureService.stop(this)
+        }
+        source = kind
+        prefs.edit().putString(KEY_SOURCE, kind.name).apply()
+        markSource()
+        startSource()
+    }
+
+    private fun startSource() {
+        if (!hasAudioPermission()) return
+        when (source) {
+            SourceKind.OUTPUT -> AudioEngine.start(source) { OutputMixSource() }
+            SourceKind.MICROPHONE -> AudioEngine.start(source) { RecordSource.microphone() }
+            SourceKind.PLAYBACK -> Unit // gerida pelo CaptureService
+        }
+    }
+
+    private fun requestCapture() {
+        val manager = getSystemService(MediaProjectionManager::class.java)
+        val intent = if (Build.VERSION.SDK_INT >= 34) {
+            manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+        } else {
+            manager.createScreenCaptureIntent()
+        }
+        launch(intent, REQUEST_CAPTURE)
+    }
+
+    private fun markSource() = sourceButtons.forEach { (kind, button) -> button.isSelected = kind == source }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, results: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, results)
+        if (requestCode != REQUEST_AUDIO || results.isEmpty()) return
+        if (hasAudioPermission()) {
+            startSource()
+        } else if (!shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)) {
+            // Recusada de vez: o sistema já não mostra o pedido, só resta a página da app.
+            Toast.makeText(this, R.string.permission_settings, Toast.LENGTH_LONG).show()
+            launch(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
+                REQUEST_SETTINGS,
+            )
+        }
+    }
+
+    private fun updateHint() {
+        val message = when {
+            !hasAudioPermission() -> R.string.hint_permission
+            scenes[sceneIndex].second === photosScene && library.isEmpty -> R.string.hint_no_photos
+            scenes[sceneIndex].second === photosScene && library.isBroken -> R.string.hint_broken_photos
+            AudioEngine.status == AudioEngine.Status.FAILED -> R.string.hint_failed
+            AudioEngine.status == AudioEngine.Status.STOPPED -> R.string.hint_stopped
+            AudioEngine.silentForMs < 4000 -> null
+            source == SourceKind.MICROPHONE -> R.string.hint_quiet
+            !getSystemService(AudioManager::class.java).isMusicActive -> R.string.hint_play
+            else -> R.string.hint_blocked
+        }
+        hint.visibility = if (message == null) View.GONE else View.VISIBLE
+        if (message != null) hint.setText(message)
+    }
+
+    // --- Cenas e fotos ---
+
+    private fun chooseScene(index: Int) {
+        showScene(index)
+        prefs.edit().putInt(KEY_SCENE, index).apply()
+        if (scenes[index].second === photosScene && library.isEmpty) pickPhotos()
+    }
+
+    private fun showScene(index: Int) {
+        sceneIndex = index
+        musicView.scene = scenes[index].second
+        sceneButtons.forEachIndexed { i, button -> button.isSelected = i == index }
+        updateHint()
+    }
+
+    private fun pickPhotos() {
+        val intent = if (Build.VERSION.SDK_INT >= 33) {
+            Intent(MediaStore.ACTION_PICK_IMAGES)
+                .setType("image/*")
+                .putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, minOf(MAX_PHOTOS, MediaStore.getPickImagesMaxLimit()))
+        } else {
+            Intent(Intent.ACTION_OPEN_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("image/*")
+                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        }
+        launch(intent, REQUEST_PHOTOS)
+    }
+
+    private fun launch(intent: Intent, request: Int) {
+        try {
+            startActivityForResult(intent, request)
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.not_supported, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode != RESULT_OK || data == null) return
+        when (requestCode) {
+            REQUEST_CAPTURE -> {
+                source = SourceKind.PLAYBACK
+                markSource()
+                CaptureService.start(this, data)
+            }
+            REQUEST_PHOTOS -> {
+                val clip = data.clipData
+                val chosen = if (clip != null) List(clip.itemCount) { clip.getItemAt(it).uri } else listOfNotNull(data.data)
+                if (chosen.isEmpty()) return
+                library.select(chosen.take(MAX_PHOTOS))
+                photosScene.reset()
+                chooseScene(scenes.indexOfFirst { it.second === photosScene })
+            }
+        }
+    }
+
+    // --- Interface ---
+
+    private fun addChip(row: LinearLayout, label: Int, onClick: () -> Unit): Button {
+        val chip = layoutInflater.inflate(R.layout.chip, row, false) as Button
+        chip.setText(label)
+        chip.setOnClickListener {
+            onClick()
+            scheduleHide()
+        }
+        row.addView(chip)
+        return chip
+    }
+
+    private fun setUpGestures() {
+        val detector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent) = true
+
+            override fun onSingleTapUp(e: MotionEvent): Boolean = musicView.performClick()
+
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent, vx: Float, vy: Float): Boolean {
+                if (abs(vx) < abs(vy)) return false
+                val step = if (vx < 0) 1 else -1
+                val next = (sceneIndex + step).mod(scenes.size)
+                showScene(next)
+                prefs.edit().putInt(KEY_SCENE, next).apply()
+                return true
+            }
+        })
+        musicView.setOnClickListener { showControls(controls.visibility != View.VISIBLE) }
+        musicView.setOnTouchListener { _, event -> detector.onTouchEvent(event) }
+    }
+
+    private fun setUpInsets() {
+        if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
+        window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= 30) {
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            } else {
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        val overlay = findViewById<View>(R.id.overlay)
+        overlay.setOnApplyWindowInsetsListener { view, insets ->
+            if (Build.VERSION.SDK_INT >= 30) {
+                val i = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+                view.setPadding(i.left, i.top, i.right, i.bottom)
+            } else {
+                @Suppress("DEPRECATION")
+                view.setPadding(
+                    insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
+                    insets.systemWindowInsetRight, insets.systemWindowInsetBottom,
+                )
+            }
+            insets
+        }
+    }
+
+    private fun showControls(show: Boolean) {
+        controls.visibility = if (show) View.VISIBLE else View.GONE
+        setSystemBars(show)
+        if (show) scheduleHide() else handler.removeCallbacks(hideControls)
+    }
+
+    private fun scheduleHide() {
+        handler.removeCallbacks(hideControls)
+        handler.postDelayed(hideControls, 6000)
+    }
+
+    private fun setSystemBars(show: Boolean) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            // O controlador só existe depois de a janela ter decorView.
+            val controller = window.decorView.windowInsetsController ?: return
+            controller.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            if (show) controller.show(WindowInsets.Type.systemBars()) else controller.hide(WindowInsets.Type.systemBars())
+        } else {
+            val layout = View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            val hidden = View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility = if (show) layout else layout or hidden
+        }
+    }
+
+    private companion object {
+        const val KEY_SCENE = "scene"
+        const val KEY_SOURCE = "source"
+        const val MAX_PHOTOS = 100
+        const val REQUEST_AUDIO = 1
+        const val REQUEST_CAPTURE = 2
+        const val REQUEST_PHOTOS = 3
+        const val REQUEST_SETTINGS = 4
+    }
+}

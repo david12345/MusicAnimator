@@ -7,7 +7,6 @@ import android.graphics.Matrix
 import android.graphics.Paint
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sin
 
 /** Foto pronta a desenhar; [backdrop] é uma miniatura que, ampliada, serve de fundo desfocado. */
 class Photo(val image: Bitmap, val backdrop: Bitmap)
@@ -17,17 +16,33 @@ interface PhotoProvider {
     fun poll(): Photo?
 }
 
-/** Sequência de fotos: trocam em cima da batida e "respiram" com os graves. */
-class PhotosScene(private val photos: PhotoProvider) : Scene {
+/**
+ * Sequência de fotos. O som só decide quando a foto troca (se for esse o intervalo escolhido) e
+ * move as barras: as fotos ficam paradas ou com um zoom lento e contínuo, nunca abanam.
+ */
+class PhotosScene(private val photos: PhotoProvider, var settings: PhotoSettings) : Scene {
+    /** Uma foto no ecrã. Guarda as opções com que entrou, para não saltar se mudarem a meio. */
+    private class Slide(val photo: Photo, val effect: PhotoEffect, val transition: Float, val seconds: Float) {
+        var age = 0f
+
+        val zoom: Float
+            get() {
+                val progress = min(1f, age / seconds)
+                return when (effect) {
+                    PhotoEffect.ZOOM_IN -> 1 + ZOOM * progress
+                    PhotoEffect.ZOOM_OUT -> 1 + ZOOM * (1 - progress)
+                    else -> 1f
+                }
+            }
+    }
+
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val bar = Paint(Paint.ANTI_ALIAS_FLAG)
     private val matrix = Matrix()
 
-    private var current: Photo? = null
-    private var previous: Photo? = null
-    private var shownFor = 0f
+    private var current: Slide? = null
+    private var previous: Slide? = null
     private var count = 0
-    private var bass = 0f
 
     /** Esquece as fotos no ecrã, para a nova seleção aparecer de imediato. */
     fun reset() {
@@ -36,56 +51,73 @@ class PhotosScene(private val photos: PhotoProvider) : Scene {
     }
 
     override fun draw(canvas: Canvas, s: RenderState) {
-        shownFor += s.dt
-        bass += (s.frame.bass - bass) * min(1f, s.dt * 10)
+        current?.let { it.age += s.dt }
+        previous?.let { it.age += s.dt }
+        if (isDue(s)) photos.poll()?.let(::show)
 
-        val due = current == null || shownFor >= MAX_SECONDS || (s.beat && shownFor >= MIN_SECONDS)
-        if (due) {
-            photos.poll()?.let {
-                previous = current
-                current = it
-                shownFor = 0f
-                count++
+        current?.let { slide ->
+            val progress = min(1f, slide.age / slide.transition)
+            if (progress == 1f) previous = null
+            if (slide.effect == PhotoEffect.FADE) {
+                // A foto antiga apaga-se por completo antes de a nova aparecer.
+                val old = previous
+                if (old != null && progress < 0.5f) drawSlide(canvas, s, old, 1 - 2 * progress)
+                else drawSlide(canvas, s, slide, if (old != null) 2 * progress - 1 else progress)
+            } else {
+                previous?.let { drawSlide(canvas, s, it, 1f) }
+                drawSlide(canvas, s, slide, progress)
             }
         }
-
-        val fade = min(1f, shownFor / FADE_SECONDS)
-        if (fade < 1) previous?.let { drawPhoto(canvas, s, it, 1f, count - 1, shownFor + MIN_SECONDS) }
-        else previous = null
-        current?.let { drawPhoto(canvas, s, it, fade, count, shownFor) }
-
-        if (s.pulse > 0.02f) canvas.drawColor(s.color(0f, 0.16f * s.pulse, 0.5f))
-        drawBars(canvas, s)
+        if (settings.bars) drawBars(canvas, s)
     }
 
-    private fun drawPhoto(canvas: Canvas, s: RenderState, photo: Photo, alpha: Float, index: Int, age: Float) {
-        val image = photo.image
+    private fun isDue(s: RenderState): Boolean {
+        val age = current?.age ?: return true
+        val seconds = settings.interval.seconds
+        return if (seconds != null) age >= seconds
+        else age >= BEAT_MAX_SECONDS || (s.beat && age >= BEAT_MIN_SECONDS)
+    }
+
+    private fun show(photo: Photo) {
+        val effect = when (settings.effect) {
+            PhotoEffect.ZOOM_BOTH -> if (count % 2 == 0) PhotoEffect.ZOOM_IN else PhotoEffect.ZOOM_OUT
+            PhotoEffect.RANDOM -> RANDOM_EFFECTS.random()
+            else -> settings.effect
+        }
+        count++
+        previous = current
+        // O zoom dura até a foto seguinte a tapar por completo.
+        val shown = settings.interval.seconds ?: BEAT_MAX_SECONDS
+        val transition = settings.transition.seconds
+        current = Slide(photo, effect, transition, shown + transition)
+    }
+
+    private fun drawSlide(canvas: Canvas, s: RenderState, slide: Slide, alpha: Float) {
+        if (alpha <= 0) return
+        // Numa camada, a foto e o fundo desvanecem como uma imagem só.
+        val layer = alpha < 1
+        if (layer) canvas.saveLayerAlpha(0f, 0f, s.width, s.height, (alpha * 255).toInt())
+
+        val image = slide.photo.image
+        val backdrop = slide.photo.backdrop
         val fit = min(s.width / image.width, s.height / image.height)
         val cover = max(s.width / image.width, s.height / image.height)
         val crop = cover / fit <= MAX_CROP
-
-        paint.alpha = (alpha * 255).toInt()
         if (!crop) {
-            val back = max(s.width / photo.backdrop.width, s.height / photo.backdrop.height)
-            place(s, photo.backdrop, back * (1.1f + 0.1f * bass), 0f, 0f, 0f)
-            canvas.drawBitmap(photo.backdrop, matrix, paint)
-            canvas.drawColor(Color.argb((alpha * 110).toInt(), 0, 0, 0))
+            place(canvas, s, backdrop, max(s.width / backdrop.width, s.height / backdrop.height) * 1.1f)
+            canvas.drawColor(Color.argb(110, 0, 0, 0))
         }
+        place(canvas, s, image, (if (crop) cover else fit) * slide.zoom)
 
-        // Aproximação lenta, alternando o sentido, mais o impulso da música.
-        val direction = if (index % 2 == 0) 1f else -1f
-        val scale = (if (crop) cover * 1.08f else fit) *
-            (1 + 0.006f * age + 0.05f * bass + 0.035f * s.pulse + 0.12f * (1 - alpha))
-        val drift = s.unit * 0.012f * direction * sin(age * 0.5f)
-        place(s, image, scale, drift, 0f, direction * (0.4f * bass + 0.8f * s.pulse))
-        canvas.drawBitmap(image, matrix, paint)
+        if (layer) canvas.restore()
     }
 
-    private fun place(s: RenderState, bitmap: Bitmap, scale: Float, dx: Float, dy: Float, degrees: Float) {
+    /** Desenha a imagem centrada no ecrã. */
+    private fun place(canvas: Canvas, s: RenderState, bitmap: Bitmap, scale: Float) {
         matrix.setTranslate(-bitmap.width / 2f, -bitmap.height / 2f)
         matrix.postScale(scale, scale)
-        matrix.postRotate(degrees)
-        matrix.postTranslate(s.width / 2 + dx, s.height / 2 + dy)
+        matrix.postTranslate(s.width / 2, s.height / 2)
+        canvas.drawBitmap(bitmap, matrix, paint)
     }
 
     private fun drawBars(canvas: Canvas, s: RenderState) {
@@ -99,9 +131,11 @@ class PhotosScene(private val photos: PhotoProvider) : Scene {
     }
 
     private companion object {
-        const val MIN_SECONDS = 3f
-        const val MAX_SECONDS = 9f
-        const val FADE_SECONDS = 0.5f
+        const val BEAT_MIN_SECONDS = 3f
+        const val BEAT_MAX_SECONDS = 9f
         const val MAX_CROP = 1.6f
+        const val ZOOM = 0.18f
+        val RANDOM_EFFECTS =
+            listOf(PhotoEffect.FADE, PhotoEffect.DISSOLVE, PhotoEffect.ZOOM_IN, PhotoEffect.ZOOM_OUT)
     }
 }

@@ -16,12 +16,21 @@ permite a instalação de apps desconhecidas.
 2. Autoriza o áudio. O Android chama-lhe permissão de microfone, mesmo para ler o som do telemóvel.
 3. Toca no ecrã para mostrar os controlos, ou desliza para o lado para mudar de animação.
 
-Animações: MilkDrop, Círculo, Barras, Ondas, Partículas e Fotos. As fotos trocam em cima da batida
-(entre 3 e 9 segundos cada) e ampliam com os graves.
+Animações: MilkDrop, AVS, Círculo, Barras, Ondas, Partículas e Fotos.
+
+**Fotos**: em «Configurar fotos» escolhe-se o efeito (fade in/out, fundir, zoom in, zoom out, os dois
+alternados ou aleatório), quando troca a foto (na batida ou a cada 5 s a 1 min), a duração da
+transição e se aparecem as barras do som. As fotos não abanam com a música.
 
 **MilkDrop** são os efeitos clássicos do Winamp: presets originais da comunidade, desenhados pelo
 [Butterchurn](https://github.com/jberg/butterchurn) (licença MIT). Mudam sozinhos em cima da batida,
 a cada 18 a 35 segundos, ou com «Efeito seguinte».
+
+**AVS** é o outro visualizador do Winamp (Advanced Visualization Studio), com 35 presets originais.
+O motor em `app/src/main/assets/avs/avs.js` foi escrito para esta app a partir do código que a
+Nullsoft publicou em 2005 (licença BSD, incluída em `LICENSE-avs.txt`) e só tem os efeitos que esses
+presets usam. O plugin FyrewurX nunca teve código publicado, por isso o fogo de artifício é uma
+recriação. Os presets são convertidos com `tools/convert_avs.py`.
 
 ## Origens do som
 

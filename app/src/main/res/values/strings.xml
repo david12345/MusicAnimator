@@ -3,8 +3,9 @@
     <string name="app_name">Music Animator</string>
 
     <string name="scene_milkdrop">MilkDrop</string>
+    <string name="scene_avs">AVS</string>
     <string name="next_preset">Efeito seguinte</string>
-    <string name="hint_milkdrop">O MilkDrop não funciona neste telemóvel. Escolhe outra animação.</string>
+    <string name="hint_winamp">Esta animação não funciona neste telemóvel. Escolhe outra.</string>
     <string name="scene_radial">Círculo</string>
     <string name="scene_bars">Barras</string>
     <string name="scene_wave">Ondas</string>
@@ -17,6 +18,29 @@
     <string name="source_playback">Captura de apps</string>
     <string name="source_microphone">Microfone</string>
     <string name="pick_photos">Escolher fotos</string>
+    <string name="photo_settings">Configurar fotos</string>
+
+    <string name="label_effect">Efeito das fotos</string>
+    <string name="effect_fade">Fade in / out</string>
+    <string name="effect_dissolve">Fundir</string>
+    <string name="effect_zoom_in">Zoom in</string>
+    <string name="effect_zoom_out">Zoom out</string>
+    <string name="effect_zoom_both">Zoom in e out</string>
+    <string name="effect_random">Aleatório</string>
+    <string name="label_interval">Trocar de foto</string>
+    <string name="interval_beat">Na batida</string>
+    <string name="interval_5">5 s</string>
+    <string name="interval_10">10 s</string>
+    <string name="interval_20">20 s</string>
+    <string name="interval_60">1 min</string>
+    <string name="label_transition">Transição</string>
+    <string name="transition_fast">Rápida</string>
+    <string name="transition_medium">Média</string>
+    <string name="transition_slow">Lenta</string>
+    <string name="label_bars">Barras do som</string>
+    <string name="bars_on">Mostrar</string>
+    <string name="bars_off">Esconder</string>
+    <string name="close">Fechar</string>
 
     <string name="hint_permission">A app precisa da permissão de áudio para seguir a música. Toca numa origem do som para a autorizar.</string>
     <string name="permission_settings">Ativa a permissão Microfone para a animação seguir a música</string>

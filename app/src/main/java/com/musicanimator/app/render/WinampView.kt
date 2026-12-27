@@ -11,13 +11,18 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import com.musicanimator.app.audio.AudioEngine
 
+/** Os dois visualizadores do Winamp; cada um é uma página em assets. */
+enum class WinampPage(val folder: String) { MILKDROP("milkdrop"), AVS("avs") }
+
 /**
- * Presets do MilkDrop, o visualizador do Winamp, desenhados pelo Butterchurn (WebGL 2).
+ * Presets do Winamp desenhados num WebView: o MilkDrop pelo Butterchurn (WebGL 2) e o AVS
+ * por um motor próprio (assets/avs/avs.js).
  * Só carrega ficheiros incluídos na app; a app nem sequer tem permissão de Internet.
  */
 @SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
-class MilkdropView(
+class WinampView(
     context: Context,
+    val page: WinampPage,
     private val onPreset: (String) -> Unit,
     private val onFailure: () -> Unit,
 ) : WebView(context) {
@@ -34,7 +39,7 @@ class MilkdropView(
                 return true
             }
         }
-        loadUrl("file:///android_asset/milkdrop/index.html")
+        loadUrl("file:///android_asset/${page.folder}/index.html")
     }
 
     fun nextPreset() = evaluateJavascript("nextPreset()", null)
@@ -55,12 +60,12 @@ class MilkdropView(
 
         @JavascriptInterface
         fun onPreset(name: String) {
-            post { onPreset.invoke(name) }
+            post { if (parent != null) onPreset.invoke(name) }
         }
 
         @JavascriptInterface
         fun onError(@Suppress("UNUSED_PARAMETER") message: String) {
-            post { onFailure() }
+            post { if (parent != null) onFailure() }
         }
     }
 }

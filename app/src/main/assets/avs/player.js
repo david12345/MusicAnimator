@@ -49,7 +49,7 @@
       avs.copyTo(rgba);
       context.putImageData(image, 0, 0);
     };
-    sequence.next(true);
+    sequence.start();
     window.addEventListener('resize', resize);
     requestAnimationFrame(draw);
   } catch (e) {

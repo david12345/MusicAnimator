@@ -1,4 +1,5 @@
-// Ordem aleatória de presets, que mudam sozinhos em cima da batida.
+// Ordem aleatória de presets, que mudam sozinhos em cima da batida. Um preset escolhido na
+// galeria fica fixo até se pedir o seguinte.
 // "load" recebe o nome e se é a primeira vez; se falhar, passa ao seguinte.
 function createSequence(names, load) {
   'use strict';
@@ -14,15 +15,21 @@ function createSequence(names, load) {
   let position = -1;
   let shownAt = 0;
   let lastBeats = 0;
+  let pinned = false;
+
+  function show(name, options) {
+    load(name, options);
+    shownAt = performance.now();
+    Android.onPreset(name, pinned);
+  }
 
   function next(automatic) {
+    pinned = false;
     for (let tries = 0; tries < order.length; tries++) {
       const first = position < 0;
       position = (position + 1) % order.length;
       try {
-        load(order[position], { first, automatic });
-        shownAt = performance.now();
-        Android.onPreset(order[position]);
+        show(order[position], { first, automatic });
         return;
       } catch (e) {
         console.warn('Preset ignorado: ' + order[position], e);
@@ -31,17 +38,32 @@ function createSequence(names, load) {
     throw new Error('Nenhum preset funciona');
   }
 
+  function choose(name) {
+    const first = position < 0;
+    position = order.indexOf(name);
+    if (position < 0) return next(true);
+    pinned = true;
+    try {
+      show(name, { first, automatic: false });
+    } catch (e) {
+      console.warn('Preset ignorado: ' + name, e);
+      next(false);
+    }
+  }
+
   window.nextPreset = () => next(false);
+  window.showPreset = choose;
 
   return {
-    next,
+    /** Começa pelo preset que estava fixo da última vez, se houver. */
+    start: () => choose(Android.chosen()),
     /** Chamar em cada fotograma. Devolve true se houve uma batida nova. */
     tick(now) {
       const beats = Android.beats();
       const beat = beats > lastBeats;
       lastBeats = beats;
       const seconds = (now - shownAt) / 1000;
-      if (seconds > MAX_SECONDS || (beat && seconds > MIN_SECONDS)) next(true);
+      if (!pinned && (seconds > MAX_SECONDS || (beat && seconds > MIN_SECONDS))) next(true);
       return beat;
     },
   };

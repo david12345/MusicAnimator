@@ -2,6 +2,8 @@ package com.musicanimator.app
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
+import android.app.Dialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -58,7 +60,8 @@ class MainActivity : Activity() {
     private lateinit var scenes: List<SceneEntry>
     private var winamp: WinampView? = null
     private var winampFailed = false
-    private var settingsDialog: PhotoSettingsDialog? = null
+    private var dialog: Dialog? = null
+    private var currentPreset = ""
     private lateinit var presetRow: View
     private lateinit var presetName: TextView
     private var sceneIndex = 0
@@ -88,8 +91,8 @@ class MainActivity : Activity() {
         presetRow = findViewById(R.id.preset_row)
         presetName = findViewById(R.id.preset_name)
         scenes = listOf(
-            SceneEntry(R.string.scene_milkdrop, page = WinampPage.MILKDROP),
-            SceneEntry(R.string.scene_avs, page = WinampPage.AVS),
+            SceneEntry(WinampPage.MILKDROP.label, page = WinampPage.MILKDROP),
+            SceneEntry(WinampPage.AVS.label, page = WinampPage.AVS),
             SceneEntry(R.string.scene_radial, RadialScene()),
             SceneEntry(R.string.scene_bars, BarsScene()),
             SceneEntry(R.string.scene_wave, WaveScene()),
@@ -111,6 +114,11 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.next_preset).setOnClickListener {
             winamp?.nextPreset()
             scheduleHide()
+        }
+        findViewById<View>(R.id.open_gallery).setOnClickListener { openGallery() }
+        findViewById<Button>(R.id.about).apply {
+            text = getString(R.string.version, BuildConfig.VERSION_NAME)
+            setOnClickListener { showAbout() }
         }
         findViewById<View>(R.id.pick_photos).setOnClickListener { pickPhotos() }
         findViewById<View>(R.id.photo_settings).setOnClickListener { configurePhotos() }
@@ -146,7 +154,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
-        settingsDialog?.dismiss()
+        dialog?.dismiss()
         library.close()
         winamp?.dispose()
         if (isFinishing) CaptureService.stop(this)
@@ -257,9 +265,16 @@ class MainActivity : Activity() {
         winamp = null
         if (page == null) return
         winampFailed = false
+        currentPreset = ""
         presetName.text = ""
+        val chosenKey = KEY_PRESET + page.folder
         val root = findViewById<FrameLayout>(R.id.root)
-        winamp = WinampView(this, page, onPreset = { presetName.text = it }, onFailure = {
+        val chosen = prefs.getString(chosenKey, null).orEmpty()
+        winamp = WinampView(this, page, chosen, onPreset = { name, pinned ->
+            currentPreset = name
+            presetName.text = if (pinned) getString(R.string.preset_pinned, name) else name
+            prefs.edit().putString(chosenKey, if (pinned) name else null).apply()
+        }, onFailure = {
             winampFailed = true
             winamp?.dispose()
             winamp = null
@@ -267,12 +282,22 @@ class MainActivity : Activity() {
         }).also { root.addView(it, 0) }
     }
 
+    private fun openGallery() {
+        val view = winamp ?: return
+        showControls(false)
+        view.onPause() // deixa a GPU livre enquanto a galeria a tapa
+        dialog = PresetGallery(this, view.page, currentPreset, view::showPreset).also {
+            it.setOnDismissListener { if (winamp === view && musicView.active) view.onResume() }
+            it.show()
+        }
+    }
+
     private fun configurePhotos() {
         // As opções só fazem sentido com as fotos à vista.
         chooseScene(scenes.indexOfFirst { it.scene === photosScene })
         if (library.isEmpty) return
         showControls(false)
-        settingsDialog = PhotoSettingsDialog(this, photosScene.settings) {
+        dialog = PhotoSettingsDialog(this, photosScene.settings) {
             photosScene.settings = it
             it.save(prefs)
         }.also { it.show() }
@@ -322,6 +347,23 @@ class MainActivity : Activity() {
 
     // --- Interface ---
 
+    private fun showAbout() {
+        dialog = AlertDialog.Builder(this)
+            .setTitle(R.string.app_name)
+            .setMessage(getString(R.string.about_text, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE))
+            .setPositiveButton(R.string.close, null)
+            .setNeutralButton(R.string.about_site) { _, _ -> openSite() }
+            .show()
+    }
+
+    private fun openSite() {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SITE)))
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.not_supported, Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun addChip(row: LinearLayout, label: Int, onClick: () -> Unit): Button {
         val chip = layoutInflater.inflate(R.layout.chip, row, false) as Button
         chip.setText(label)
@@ -353,7 +395,6 @@ class MainActivity : Activity() {
     }
 
     private fun setUpInsets() {
-        if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
         window.attributes = window.attributes.apply {
             layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= 30) {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
@@ -361,20 +402,7 @@ class MainActivity : Activity() {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }
         }
-        val overlay = findViewById<View>(R.id.overlay)
-        overlay.setOnApplyWindowInsetsListener { view, insets ->
-            if (Build.VERSION.SDK_INT >= 30) {
-                val i = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-                view.setPadding(i.left, i.top, i.right, i.bottom)
-            } else {
-                @Suppress("DEPRECATION")
-                view.setPadding(
-                    insets.systemWindowInsetLeft, insets.systemWindowInsetTop,
-                    insets.systemWindowInsetRight, insets.systemWindowInsetBottom,
-                )
-            }
-            insets
-        }
+        drawBehindSystemBars(window, findViewById(R.id.overlay))
     }
 
     private fun showControls(show: Boolean) {
@@ -408,6 +436,8 @@ class MainActivity : Activity() {
 
     private companion object {
         const val KEY_SCENE = "scene_index_v3" // mudar quando muda a ordem das cenas
+        const val KEY_PRESET = "preset_"
+        const val SITE = "https://david12345.github.io/MusicAnimator/"
         const val KEY_SOURCE = "source"
         const val MAX_PHOTOS = 100
         const val REQUEST_AUDIO = 1

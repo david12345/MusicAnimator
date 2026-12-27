@@ -9,21 +9,28 @@ import android.webkit.JavascriptInterface
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import com.musicanimator.app.R
 import com.musicanimator.app.audio.AudioEngine
+import org.json.JSONObject
 
 /** Os dois visualizadores do Winamp; cada um é uma página em assets. */
-enum class WinampPage(val folder: String) { MILKDROP("milkdrop"), AVS("avs") }
+enum class WinampPage(val folder: String, val label: Int) {
+    MILKDROP("milkdrop", R.string.scene_milkdrop),
+    AVS("avs", R.string.scene_avs),
+}
 
 /**
  * Presets do Winamp desenhados num WebView: o MilkDrop pelo Butterchurn (WebGL 2) e o AVS
  * por um motor próprio (assets/avs/avs.js).
+ * Começa pelo efeito [chosen], fixo, ou por um ao acaso se for vazio.
  * Só carrega ficheiros incluídos na app; a app nem sequer tem permissão de Internet.
  */
 @SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
 class WinampView(
     context: Context,
     val page: WinampPage,
-    private val onPreset: (String) -> Unit,
+    private val chosen: String,
+    private val onPreset: (name: String, pinned: Boolean) -> Unit,
     private val onFailure: () -> Unit,
 ) : WebView(context) {
 
@@ -44,6 +51,9 @@ class WinampView(
 
     fun nextPreset() = evaluateJavascript("nextPreset()", null)
 
+    /** Mostra este efeito e deixa-o fixo até [nextPreset]. */
+    fun showPreset(name: String) = evaluateJavascript("showPreset(${JSONObject.quote(name)})", null)
+
     fun dispose() {
         (parent as? ViewGroup)?.removeView(this)
         destroy()
@@ -59,8 +69,11 @@ class WinampView(
         fun beats(): Int = AudioEngine.frame.beats
 
         @JavascriptInterface
-        fun onPreset(name: String) {
-            post { if (parent != null) onPreset.invoke(name) }
+        fun chosen(): String = chosen
+
+        @JavascriptInterface
+        fun onPreset(name: String, pinned: Boolean) {
+            post { if (parent != null) onPreset.invoke(name, pinned) }
         }
 
         @JavascriptInterface

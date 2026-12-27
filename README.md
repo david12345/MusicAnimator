@@ -7,7 +7,9 @@ Requer Android 10 ou superior.
 
 ## Instalar
 
-Descarrega [dist/MusicAnimator.apk](dist/MusicAnimator.apk) (versão de teste), abre-o no telemóvel e
+Página da app: <https://david12345.github.io/MusicAnimator/>
+
+Descarrega [dist/MusicAnimator.apk](dist/MusicAnimator.apk), abre-o no telemóvel e
 permite a instalação de apps desconhecidas.
 
 ## Utilização
@@ -24,7 +26,8 @@ transição e se aparecem as barras do som. As fotos não abanam com a música.
 
 **MilkDrop** são os efeitos clássicos do Winamp: presets originais da comunidade, desenhados pelo
 [Butterchurn](https://github.com/jberg/butterchurn) (licença MIT). Mudam sozinhos em cima da batida,
-a cada 18 a 35 segundos, ou com «Efeito seguinte».
+a cada 18 a 35 segundos, ou com «Seguinte». Na «Galeria» escolhe-se um efeito pela miniatura, no
+MilkDrop e no AVS, e ele fica fixo até tocares em «Seguinte».
 
 **AVS** é o outro visualizador do Winamp (Advanced Visualization Studio), com 35 presets originais.
 O motor em `app/src/main/assets/avs/avs.js` foi escrito para esta app a partir do código que a
@@ -55,6 +58,11 @@ Precisa de JDK 17+ e do Android SDK 36.
 
 Copia `musicanimator.jks` e `keystore.properties` para a raiz do projeto (o git ignora-os) e corre
 `./gradlew assembleRelease`. Sem estes ficheiros, o APK de release sai sem assinatura.
+
+Para publicar: sobe `versionCode` e `versionName` em `app/build.gradle.kts`, junta a versão à lista de
+`docs/index.html` e corre `tools/release.sh`, que atualiza o APK em `dist/` e a página em `docs/`.
+
+Se mudarem os presets, `node tools/make_thumbs.js milkdrop` (ou `avs`) refaz as miniaturas da galeria.
 
 ## Código
 

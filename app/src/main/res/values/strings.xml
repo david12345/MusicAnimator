@@ -4,7 +4,13 @@
 
     <string name="scene_milkdrop">MilkDrop</string>
     <string name="scene_avs">AVS</string>
-    <string name="next_preset">Efeito seguinte</string>
+    <string name="next_preset">Seguinte</string>
+    <string name="open_gallery">Galeria</string>
+    <string name="gallery_title">%1$s · %2$d efeitos</string>
+    <string name="preset_pinned">Fixo · %1$s</string>
+    <string name="version">Versão %1$s</string>
+    <string name="about_text">Versão %1$s (%2$d)\n\nAnimações e fotos ao ritmo da música que toca no telemóvel. O som é analisado no momento e nunca é gravado nem enviado.\n\nMilkDrop desenhado pelo Butterchurn (licença MIT). AVS baseado no código da Nullsoft (licença BSD).</string>
+    <string name="about_site">Página da app</string>
     <string name="hint_winamp">Esta animação não funciona neste telemóvel. Escolhe outra.</string>
     <string name="scene_radial">Círculo</string>
     <string name="scene_bars">Barras</string>

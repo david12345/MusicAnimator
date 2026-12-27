@@ -52,7 +52,7 @@
         audioLevels: { timeByteArray: pcm, timeByteArrayL: pcm, timeByteArrayR: pcm },
       });
     };
-    sequence.next(true);
+    sequence.start();
     window.addEventListener('resize', resize);
     requestAnimationFrame(draw);
   } catch (e) {

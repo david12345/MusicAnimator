@@ -5,6 +5,11 @@ uma animação ou uma sequência de fotos da galeria ao ritmo da música.
 
 Requer Android 10 ou superior.
 
+## Instalar
+
+Descarrega [dist/MusicAnimator.apk](dist/MusicAnimator.apk) (versão de teste), abre-o no telemóvel e
+permite a instalação de apps desconhecidas.
+
 ## Utilização
 
 1. Põe música a tocar noutra app e abre o Music Animator.

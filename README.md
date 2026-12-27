@@ -38,6 +38,11 @@ Precisa de JDK 17+ e do Android SDK 36.
 ./gradlew testDebugUnitTest lintDebug
 ```
 
+### Versão assinada
+
+Copia `musicanimator.jks` e `keystore.properties` para a raiz do projeto (o git ignora-os) e corre
+`./gradlew assembleRelease`. Sem estes ficheiros, o APK de release sai sem assinatura.
+
 ## Código
 
 - `audio/` – origens do som, FFT, deteção de batida (`AudioAnalyzer`) e serviço de captura

@@ -8,3 +8,6 @@ local.properties
 !dist/*.apk
 *.jks
 .DS_Store
+keystore.properties
+*.keystore
+*.p12

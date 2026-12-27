@@ -61,6 +61,7 @@ Copia `musicanimator.jks` e `keystore.properties` para a raiz do projeto (o git 
 
 Para publicar: sobe `versionCode` e `versionName` em `app/build.gradle.kts`, junta a versão à lista de
 `docs/index.html` e corre `tools/release.sh`, que atualiza o APK em `dist/` e a página em `docs/`.
+O `index.html` da raiz só encaminha para `docs/`, porque o GitHub Pages publica a raiz do repositório.
 
 Se mudarem os presets, `node tools/make_thumbs.js milkdrop` (ou `avs`) refaz as miniaturas da galeria.
 

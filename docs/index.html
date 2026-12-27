@@ -3,87 +3,135 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Music Animator: animações ao ritmo da música, para Android</title>
+<title>Music Animator: vê a música que estás a ouvir</title>
 <meta name="description" content="App Android gratuita que segue o som do Spotify, YouTube e outras apps e o transforma em animações do Winamp ou numa sequência das tuas fotos.">
-<meta name="theme-color" content="#120c26">
+<meta name="theme-color" content="#0f0f23">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/righteous.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="hero wrap">
-  <div class="intro">
-    <p class="brand"><img src="img/icon.svg" alt="" width="40" height="40">Music Animator</p>
-    <h1>A música que estás a ouvir, em movimento</h1>
-    <p class="lead">App Android que segue o som do Spotify, do YouTube ou de outra app e o transforma nas
-      animações do Winamp, ou passa as tuas fotos ao ritmo da batida.</p>
-    <a class="download" href="https://github.com/david12345/MusicAnimator/raw/claude/nice-pasteur-6jjqoe/dist/MusicAnimator.apk">Descarregar APK</a>
-    <p class="facts">Versão <b data-version>1.3</b> · <span data-date>27/12/2026</span> · <span data-size>5,5 MB</span> · Android 10 ou superior</p>
-  </div>
-  <figure class="demo">
-    <button class="phone" type="button" aria-label="Demonstração: mostrar o efeito seguinte">
-      <canvas id="demo" width="200" height="420"></canvas>
-    </button>
-    <figcaption><span id="demo-name">Efeitos AVS</span><br>A correr no teu browser, com uma batida simulada. Toca para mudar.</figcaption>
-  </figure>
+<a class="skip" href="#conteudo">Saltar para o conteúdo</a>
+<header class="bar">
+  <a class="brand" href="#topo"><img src="img/icon.svg" alt="" width="32" height="32"><span>Music Animator</span></a>
+  <a class="version" href="#versoes">Versão <b data-version>1.3</b></a>
+  <a class="button small" href="https://github.com/david12345/MusicAnimator/raw/claude/nice-pasteur-6jjqoe/dist/MusicAnimator.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg>Descarregar</a>
 </header>
 
-<main>
-  <section class="wrap">
-    <h2>280 efeitos do Winamp</h2>
-    <p>245 do MilkDrop e 35 do AVS, os dois visualizadores clássicos. Mudam sozinhos em cima da batida, ou
-      escolhes um na galeria e ele fica.</p>
-  </section>
-  <div class="strip" role="img" aria-label="Exemplos de efeitos do MilkDrop"><img src="img/m0.webp" alt="" width="240" height="320" loading="lazy"><img src="img/m1.webp" alt="" width="240" height="320" loading="lazy"><img src="img/m2.webp" alt="" width="240" height="320" loading="lazy"><img src="img/m3.webp" alt="" width="240" height="320" loading="lazy"><img src="img/m4.webp" alt="" width="240" height="320" loading="lazy"><img src="img/m5.webp" alt="" width="240" height="320" loading="lazy"><img src="img/m6.webp" alt="" width="240" height="320" loading="lazy"><img src="img/m7.webp" alt="" width="240" height="320" loading="lazy"><img src="img/m8.webp" alt="" width="240" height="320" loading="lazy"><img src="img/m9.webp" alt="" width="240" height="320" loading="lazy"><img src="img/m10.webp" alt="" width="240" height="320" loading="lazy"><img src="img/m11.webp" alt="" width="240" height="320" loading="lazy"></div>
+<section class="hero" id="topo">
+  <canvas id="demo" role="img" aria-label="Demonstração ao vivo de um efeito AVS"></canvas>
+  <div class="pitch">
+    <h1>Vê a música que estás a ouvir</h1>
+    <p>App Android que segue o som do Spotify, do YouTube ou de outra app e o transforma nas animações
+      do Winamp, ou passa as tuas fotos ao ritmo da batida.</p>
+    <a class="button" href="https://github.com/david12345/MusicAnimator/raw/claude/nice-pasteur-6jjqoe/dist/MusicAnimator.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg>Descarregar APK</a>
+    <dl class="display">
+      <div><dt>Versão</dt><dd data-version>1.3</dd></div>
+      <div><dt>Data</dt><dd data-date>27/12/2026</dd></div>
+      <div><dt>Tamanho</dt><dd data-size>5,5 MB</dd></div>
+      <div><dt>Android</dt><dd>10 ou +</dd></div>
+    </dl>
+  </div>
+  <div class="player">
+    <button id="previous" type="button" aria-label="Efeito anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5 9 12l10 7zM6 5v14"/></svg></button>
+    <button id="toggle" type="button" aria-label="Pausar"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M8 5v14M16 5v14"/><path class="play" d="M7 4v16l13-8z"/></svg></button>
+    <button id="next" type="button" aria-label="Efeito seguinte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 10 7-10 7zM18 5v14"/></svg></button>
+    <p><span id="demo-name" aria-live="polite">Efeito AVS</span><span id="demo-source">Ao vivo, com uma batida simulada</span></p>
+    <button id="microphone" class="text" type="button">Usar o meu microfone</button>
+  </div>
+</section>
 
-  <section class="wrap split">
-    <div>
+<main id="conteudo">
+  <section class="effects">
+    <div class="wide">
+      <h2>280 efeitos, os do Winamp</h2>
+      <p>245 do MilkDrop e 35 do AVS, os dois visualizadores clássicos. Mudam sozinhos em cima da batida.</p>
+    </div>
+    <div class="mosaic" role="img" aria-label="Vinte e quatro efeitos do MilkDrop">
+      <img class=big src="img/m0.webp" alt="" width="240" height="320" loading="lazy">
+      <img src="img/m1.webp" alt="" width="240" height="320" loading="lazy">
+      <img src="img/m2.webp" alt="" width="240" height="320" loading="lazy">
+      <img src="img/m3.webp" alt="" width="240" height="320" loading="lazy">
+      <img src="img/m4.webp" alt="" width="240" height="320" loading="lazy">
+      <img class=big src="img/m5.webp" alt="" width="240" height="320" loading="lazy">
+      <img src="img/m6.webp" alt="" width="240" height="320" loading="lazy">
+      <img src="img/m7.webp" alt="" width="240" height="320" loading="lazy">
+      <img src="img/m8.webp" alt="" width="240" height="320" loading="lazy">
+      <img src="img/m9.webp" alt="" width="240" height="320" loading="lazy">
+      <img src="img/m10.webp" alt="" width="240" height="320" loading="lazy">
+      <img class=big src="img/m11.webp" alt="" width="240" height="320" loading="lazy">
+      <img src="img/m12.webp" alt="" width="240" height="320" loading="lazy">
+      <img src="img/m13.webp" alt="" width="240" height="320" loading="lazy">
+      <img src="img/m14.webp" alt="" width="240" height="320" loading="lazy">
+      <img src="img/m15.webp" alt="" width="240" height="320" loading="lazy">
+      <img src="img/m16.webp" alt="" width="240" height="320" loading="lazy">
+      <img src="img/m17.webp" alt="" width="240" height="320" loading="lazy">
+      <img class=big src="img/m18.webp" alt="" width="240" height="320" loading="lazy">
+      <img src="img/m19.webp" alt="" width="240" height="320" loading="lazy">
+      <img src="img/m20.webp" alt="" width="240" height="320" loading="lazy">
+      <img src="img/m21.webp" alt="" width="240" height="320" loading="lazy">
+      <img src="img/m22.webp" alt="" width="240" height="320" loading="lazy">
+      <img src="img/m23.webp" alt="" width="240" height="320" loading="lazy">
+    </div>
+  </section>
+
+  <section class="wide feature">
+    <div class="copy">
+      <h2>Escolhe pela miniatura</h2>
+      <p>A galeria mostra uma imagem de cada efeito. Toca num e ele fica no ecrã até pedires o seguinte.</p>
+    </div>
+    <img class="screen" src="img/app-galeria.webp" width="540" height="1171" loading="lazy" alt="Galeria do MilkDrop na app, com três colunas de miniaturas e o efeito atual destacado">
+  </section>
+
+  <section class="wide feature photos">
+    <img class="panel" src="img/app-fotos.webp" width="720" height="645" loading="lazy" alt="Configurações das fotos: efeito, troca de foto, transição e barras do som">
+    <div class="copy">
       <h2>As tuas fotos, ao teu gosto</h2>
-      <p>Escolhe fotos da galeria e como passam: fade in/out, fundir, zoom in, zoom out ou ao acaso. Trocam na
-        batida ou a cada 5 segundos a 1 minuto, com transição rápida, média ou lenta.</p>
-    </div>
-    <div>
-      <h2>Três formas de ouvir</h2>
-      <dl>
-        <dt>Som do telemóvel</dt><dd>Lê o que sai pela coluna ou pelos auscultadores.</dd>
-        <dt>Captura de apps</dt><dd>Usa a captura de ecrã do Android. Algumas apps bloqueiam-na.</dd>
-        <dt>Microfone</dt><dd>Ouve o som da sala, venha de onde vier.</dd>
-      </dl>
-      <p class="note">Nem todos os telemóveis permitem as três. Se uma não der som, a app avisa e podes trocar.</p>
+      <p>Fade in/out, fundir, zoom in, zoom out ou ao acaso. Trocam na batida ou a cada 5 segundos a 1 minuto,
+        com transição rápida, média ou lenta.</p>
     </div>
   </section>
 
-  <section class="wrap split">
-    <div>
-      <h2>Instalar</h2>
+  <section class="wide listen">
+    <h2>Três formas de ouvir</h2>
+    <dl>
+      <div><dt>Som do telemóvel</dt><dd>Lê o que sai pela coluna ou pelos auscultadores.</dd></div>
+      <div><dt>Captura de apps</dt><dd>Usa a captura de ecrã do Android. Algumas apps bloqueiam-na.</dd></div>
+      <div><dt>Microfone</dt><dd>Ouve o som da sala, venha de onde vier.</dd></div>
+    </dl>
+    <p class="note">Nem todos os telemóveis permitem as três. Se uma não der som, a app avisa e podes trocar.</p>
+    <p class="note"><b>O som nunca é gravado.</b> A app não tem permissão de Internet, por isso nem o som nem as
+      fotos saem do telemóvel. O Android chama «microfone» à permissão de áudio, mesmo quando só se lê o som do
+      próprio telemóvel.</p>
+  </section>
+
+  <section class="install">
+    <div class="wide">
+      <h2>Instala em três passos</h2>
       <ol>
-        <li>Descarrega o APK no telemóvel e abre-o.</li>
+        <li>Descarrega o APK no telemóvel e abre o ficheiro.</li>
         <li>Permite a instalação de apps desconhecidas, quando o Android perguntar.</li>
         <li>Põe música a tocar, abre o Music Animator e autoriza o áudio.</li>
       </ol>
-      <p class="note">Para atualizar, instala a versão nova por cima. A versão instalada aparece ao fundo do
-        painel de controlos.</p>
-    </div>
-    <div>
-      <h2>Privacidade</h2>
-      <p>O som é analisado no momento e nunca é gravado. A app não tem permissão de Internet, por isso nem o
-        som nem as fotos podem sair do telemóvel.</p>
-      <p>O Android chama «microfone» à permissão de áudio, mesmo quando só se lê o som do telemóvel.</p>
+      <a class="button" href="https://github.com/david12345/MusicAnimator/raw/claude/nice-pasteur-6jjqoe/dist/MusicAnimator.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg>Descarregar a versão <span data-version>1.3</span></a>
+      <p>Para atualizar, instala a versão nova por cima.</p>
     </div>
   </section>
 
-  <section class="wrap">
+  <section class="wide versions" id="versoes">
     <h2>Versões</h2>
-    <dl class="versions">
-      <dt>1.3</dt><dd>Galeria para escolher o efeito, com miniaturas. Versão visível na app.</dd>
-      <dt>1.2</dt><dd>Animações do AVS. Modos e configurações das fotos, que deixaram de tremer.</dd>
-      <dt>1.1</dt><dd>Animações do MilkDrop.</dd>
-      <dt>1.0</dt><dd>Primeira versão.</dd>
+    <p>A versão instalada aparece ao fundo do painel de controlos da app.</p>
+    <dl>
+      <div><dt>1.3</dt><dd>Galeria para escolher o efeito, com miniaturas. Versão visível na app.</dd></div>
+      <div><dt>1.2</dt><dd>Animações do AVS. Modos e configurações das fotos, que deixaram de tremer.</dd></div>
+      <div><dt>1.1</dt><dd>Animações do MilkDrop.</dd></div>
+      <div><dt>1.0</dt><dd>Primeira versão.</dd></div>
     </dl>
   </section>
 </main>
 
-<footer class="wrap">
-  <p><a href="https://github.com/david12345/MusicAnimator">Código no GitHub</a></p>
+<footer class="wide">
+  <p>Music Animator <span data-version>1.3</span> · <a href="https://github.com/david12345/MusicAnimator">Código no GitHub</a></p>
   <p>MilkDrop desenhado pelo <a href="https://github.com/jberg/butterchurn">Butterchurn</a> (licença MIT). AVS
     baseado no código publicado pela Nullsoft (<a href="demo/LICENSE-avs.txt">licença BSD</a>). Projeto
     independente, sem ligação ao Winamp, ao Spotify ou ao YouTube.</p>

@@ -11,9 +11,9 @@ cp app/src/main/assets/avs/avs.js app/src/main/assets/avs/presets.js app/src/mai
 
 version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
 size=$(awk "BEGIN { printf \"%.1f\", $(wc -c < dist/MusicAnimator.apk) / 1000000 }" | tr . ,)
-sed -i \
-  -e "s|<b data-version>[^<]*|<b data-version>$version|" \
-  -e "s|<span data-date>[^<]*|<span data-date>$(date +%d/%m/%Y)|" \
-  -e "s|<span data-size>[^<]*|<span data-size>$size MB|" docs/index.html
+sed -i -E \
+  -e "s#(<[^>]* data-version>)[^<]*#\1$version#g" \
+  -e "s#(<[^>]* data-date>)[^<]*#\1$(date +%d/%m/%Y)#" \
+  -e "s#(<[^>]* data-size>)[^<]*#\1$size MB#" docs/index.html
 grep -q "<dt>$version</dt>" docs/index.html || echo "Aviso: falta a versão $version na lista de docs/index.html" >&2
 echo "Versão $version pronta: dist/MusicAnimator.apk e docs/"

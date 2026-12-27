@@ -1,68 +1,136 @@
+@font-face { font-family: Righteous; src: url(fonts/righteous.woff2) format("woff2"); font-display: swap }
+@font-face { font-family: Poppins; src: url(fonts/poppins-400.woff2) format("woff2"); font-weight: 400; font-display: swap }
+@font-face { font-family: Poppins; src: url(fonts/poppins-600.woff2) format("woff2"); font-weight: 600; font-display: swap }
+
 :root {
-  --ground: #120c26;
-  --raised: #1f1640;
-  --text: #f3effc;
-  --muted: #b9afd4;
-  --accent: #ff5fa2;
+  --ground: #0f0f23;
+  --raised: #1b1b38;
+  --line: #3a378f;
+  --text: #f8fafc;
+  --muted: #b4bdd3;
+  --play: #22c55e;
+  --on-play: #07190d;
+  --edge: clamp(1.25rem, 5vw, 5rem);
+  --bar: 4rem;
   color-scheme: dark;
 }
 * { box-sizing: border-box }
-body {
-  margin: 0;
-  background: var(--ground);
-  color: var(--text);
-  font: 1.0625rem/1.6 system-ui, sans-serif;
-}
-.wrap { max-width: 68rem; margin: 0 auto; padding: 0 1.5rem }
-h1 { font-size: clamp(2.3rem, 6vw, 4rem); line-height: 1.05; letter-spacing: -.025em; margin: 0 0 1.25rem; text-wrap: balance }
-h2 { font-size: 1.6rem; line-height: 1.2; letter-spacing: -.01em; margin: 0 0 .75rem; text-wrap: balance }
-p { max-width: 62ch; margin: 0 0 1rem }
-a { color: var(--accent) }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--bar) + 1.5rem) }
+body { margin: 0; background: var(--ground); color: var(--text); font: 1.0625rem/1.65 Poppins, system-ui, sans-serif }
+h1, h2 { font-family: Righteous, system-ui, sans-serif; font-weight: 400; margin: 0; text-wrap: balance }
+h1 { font-size: clamp(2.9rem, 7.6vw, 7rem); line-height: .98; letter-spacing: -.015em }
+h2 { font-size: clamp(2rem, 4.6vw, 3.75rem); line-height: 1.05 }
+p { margin: 0; max-width: 58ch }
+dl, dd { margin: 0 }
+a { color: var(--text); text-underline-offset: .2em }
+a:hover { color: var(--play) }
 :focus-visible { outline: 3px solid var(--text); outline-offset: 3px }
+svg { width: 1.4em; height: 1.4em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: square; stroke-linejoin: miter }
+.wide { padding-inline: var(--edge) }
+.skip { position: fixed; left: 1rem; top: -5rem; z-index: 3; padding: .75rem 1rem; background: var(--text); color: var(--ground) }
+.skip:focus { top: 1rem }
 
-.hero { display: grid; grid-template-columns: 1fr auto; gap: 3rem 5rem; align-items: center; padding-block: 3rem 5rem }
-.brand { display: flex; align-items: center; gap: .75rem; font-weight: 600; margin-bottom: 2.5rem }
-.lead { font-size: 1.2rem; color: var(--muted); max-width: 48ch; margin-bottom: 2rem }
-.download {
-  display: inline-block;
-  padding: .9rem 1.75rem;
-  border-radius: 999px;
-  background: var(--accent);
-  color: #25061a;
-  font-weight: 700;
-  font-size: 1.1rem;
-  text-decoration: none;
+.button {
+  display: inline-flex; align-items: center; gap: .7rem;
+  min-height: 3.75rem; padding: 0 1.75rem;
+  background: var(--play); color: var(--on-play);
+  font-weight: 600; font-size: 1.125rem; text-decoration: none;
+  transition: background-color .2s, color .2s;
 }
-.download:hover { background: #ff86b9 }
-.facts { margin-top: 1rem; color: var(--muted) }
-.facts b { color: var(--text) }
+.button:hover { background: var(--text); color: var(--ground) }
+.button.small { min-height: 2.75rem; padding: 0 1.1rem; font-size: 1rem }
 
-.demo { margin: 0; width: 17rem }
-.phone { display: block; width: 100%; padding: .6rem; border: 0; border-radius: 2.25rem; background: #000; box-shadow: 0 0 0 2px #453a6e; cursor: pointer }
-.phone canvas { display: block; width: 100%; aspect-ratio: 200 / 420; border-radius: 1.7rem; background: #000 }
-.demo figcaption { margin-top: 1rem; font-size: .9rem; line-height: 1.45; color: var(--muted) }
-#demo-name { color: var(--text) }
+.bar {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; align-items: center; gap: 1.25rem;
+  height: var(--bar); padding-inline: var(--edge);
+  background: var(--ground); border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; margin-right: auto; font-family: Righteous, sans-serif; font-size: 1.2rem; text-decoration: none; white-space: nowrap }
+.version { display: flex; align-items: center; gap: .4ch; min-height: 2.75rem; color: var(--muted); text-decoration: none; white-space: nowrap }
+.version b { color: var(--play); font-weight: 600 }
 
-.strip { display: grid; grid-template-columns: repeat(12, 1fr); margin: 1.5rem 0 5rem }
-.strip img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 4; object-fit: cover }
+/* Topo: o visualizador é o cenário */
+.hero { position: relative; display: grid; grid-template-rows: 1fr auto; min-height: calc(100svh - var(--bar)); overflow: hidden; background: #000 }
+.hero canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(15 15 35 / .94) 0 30%, rgb(15 15 35 / .72) 50%, transparent 78%) }
+.pitch, .player { position: relative; z-index: 1 }
+.pitch { align-self: center; max-width: 52rem; padding: 3.5rem var(--edge) }
+.pitch p { max-width: 44ch; margin: 1.5rem 0 2rem; font-size: clamp(1.05rem, 1.5vw, 1.3rem) }
+.display { display: flex; flex-wrap: wrap; width: fit-content; margin-top: 2rem; border: 1px solid var(--line); background: rgb(15 15 35 / .85) }
+.display div { padding: .65rem 1.2rem }
+.display div + div { border-left: 1px solid var(--line) }
+.display dt { color: var(--muted); font-size: .85rem; line-height: 1.4 }
+.display dd { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap }
+.display div:first-child dd { color: var(--play) }
 
-.split { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem 5rem }
-section.wrap { margin-bottom: 5rem }
-section.wrap:has(+ .strip) { margin-bottom: 0 }
-dl { margin: 0 0 1rem }
-dt { font-weight: 600 }
-dd { margin: 0 0 .75rem; color: var(--muted) }
-ol { margin: 0 0 1rem; padding-left: 1.3rem }
-li { margin-bottom: .5rem }
-.note { color: var(--muted); font-size: .95rem }
-.versions { display: grid; grid-template-columns: auto 1fr; gap: .5rem 1.5rem }
-.versions dd { margin: 0 }
-footer.wrap { padding-block: 2rem 3rem; background: linear-gradient(var(--raised), var(--raised)) top / 100% 2px no-repeat; color: var(--muted); font-size: .9rem }
+.player { display: flex; align-items: center; gap: .5rem; padding: .75rem var(--edge); background: rgb(15 15 35 / .92); border-top: 1px solid var(--line) }
+.player button { display: grid; place-items: center; min-width: 2.75rem; height: 2.75rem; padding: 0; border: 1px solid var(--line); background: transparent; color: var(--text); font: inherit; cursor: pointer; transition: background-color .2s, color .2s }
+.player button:hover { background: var(--text); color: var(--ground) }
+.player button.text { padding: 0 1.1rem; font-size: .95rem }
+.player svg { fill: currentColor }
+.player p { flex: 1; min-width: 0; max-width: none; margin-left: .75rem; line-height: 1.35 }
+.player p span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#demo-name { font-weight: 600 }
+#demo-source { color: var(--muted); font-size: .9rem }
+#toggle .play, .paused #toggle .pause { display: none }
+.paused #toggle .play { display: inline }
+
+/* Mosaico */
+.effects { padding-top: clamp(5rem, 10vw, 9rem) }
+.effects .wide { display: grid; grid-template-columns: 1.6fr 1fr; gap: 1.5rem 4rem; align-items: end; margin-bottom: 3rem }
+.effects p, .copy p { color: var(--muted); font-size: 1.15rem }
+.mosaic { display: grid; grid-template-columns: repeat(9, 1fr); grid-auto-flow: dense }
+.mosaic img { display: block; width: 100%; height: 100%; aspect-ratio: 1; object-fit: cover }
+.mosaic .big { grid-area: span 2 / span 2 }
+
+.feature { display: grid; grid-template-columns: 1.2fr 1fr; gap: 3rem 6rem; align-items: center; margin-top: clamp(5rem, 11vw, 10rem) }
+.copy p { margin-top: 1.5rem; max-width: 40ch }
+.screen { display: block; justify-self: center; width: min(100% - 1.2rem, 21rem); height: auto; border: 1px solid var(--line); outline: .6rem solid #000; border-radius: 1.6rem }
+.photos { grid-template-columns: 1fr 1fr }
+.panel { display: block; width: 100%; max-width: 38rem; height: auto; border-radius: 5% / 5.6% }
+
+.listen { margin-top: clamp(5rem, 11vw, 10rem) }
+.listen dl { margin: 2.5rem 0 2rem }
+.listen dl div { display: grid; grid-template-columns: 1.2fr 1fr; gap: .25rem 6rem; align-items: baseline; padding: 1.4rem 0; border-top: 1px solid var(--line) }
+.listen dt { font-family: Righteous, sans-serif; font-size: clamp(1.4rem, 2.6vw, 2.1rem); line-height: 1.2 }
+.listen dd, .note { color: var(--muted) }
+.note { margin-top: 1rem }
+.note b { color: var(--text); font-weight: 600 }
+
+.install { margin-top: clamp(5rem, 11vw, 10rem); padding-block: clamp(4rem, 8vw, 7rem); background: var(--raised); border-block: 1px solid var(--line) }
+.install ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem 3rem; margin: 2.5rem 0 3rem; padding: 0; list-style: none; counter-reset: step }
+.install li { counter-increment: step; max-width: 32ch }
+.install li::before { content: counter(step); display: block; margin-bottom: .5rem; font: 400 3.25rem/1 Righteous, sans-serif; color: var(--play) }
+.install p { margin-top: 1rem; color: var(--muted) }
+
+.versions { padding-block: clamp(4rem, 8vw, 7rem) }
+.versions p { margin: 1rem 0 2rem; color: var(--muted) }
+.versions dl div { display: grid; grid-template-columns: 5rem 1fr; align-items: baseline; padding: .9rem 0; border-top: 1px solid var(--line) }
+.versions dt { font-family: Righteous, sans-serif; font-size: 1.4rem }
+.versions dl div:first-child dt { color: var(--play) }
+footer { padding-block: 2rem 3rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem }
+footer p + p { margin-top: .75rem }
 
 @media (max-width: 800px) {
-  .hero, .split { grid-template-columns: 1fr }
-  .hero { padding-block: 1.5rem 4rem }
-  .brand { margin-bottom: 1.75rem }
-  .demo { margin: 0 auto }
-  .strip { grid-template-columns: repeat(4, 1fr) }
+  .bar { gap: .9rem }
+  .brand span { display: none }
+  .hero { min-height: 0 }
+  .hero canvas { height: 25rem }
+  .hero::after { background: linear-gradient(transparent 9rem, var(--ground) 24.5rem) }
+  .pitch { padding-top: 15rem; padding-bottom: 2.5rem }
+  .display { display: grid; grid-template-columns: 1fr 1fr; width: 100% }
+  .display div:nth-child(3) { border-left: 0 }
+  .display div:nth-child(n + 3) { border-top: 1px solid var(--line) }
+  .player { flex-wrap: wrap }
+  .player button.text { width: 100% }
+  #demo-source { white-space: normal }
+  .effects .wide, .feature, .photos, .install ol { grid-template-columns: 1fr }
+  .mosaic { grid-template-columns: repeat(4, 1fr) }
+  .photos .copy { order: -1 }
+  .listen dl div { grid-template-columns: 1fr }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto }
+  * { transition: none !important }
 }
